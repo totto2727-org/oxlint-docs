@@ -1,24 +1,5 @@
-import { Effect } from 'effect'
-import { describe, expect, test, vi } from 'vite-plus/test'
+import { describe, expect, test } from 'vite-plus/test'
 import { documentLocale, documentPath, localizedPath, localizeDocumentLink } from './locale.ts'
-import { getPage } from './pages.ts'
-
-vi.mock(import('./en/catalog.ts'), async (importOriginal) => {
-  const { englishArticleCatalog } = await importOriginal()
-  return {
-    englishArticleCatalog: englishArticleCatalog.map(
-      ({ description, group, headings, section, slug, source, title }) => ({
-        description,
-        group,
-        headings,
-        section,
-        slug,
-        source: slug === '/guide/getting-started' ? '/missing-english-translation' : source,
-        title,
-      }),
-    ),
-  }
-})
 
 const localizedCases = ['/', '/guide/getting-started', '/rules/no-let'].flatMap((path) =>
   (['ja', 'en'] as const).flatMap((locale) => {
@@ -91,24 +72,5 @@ describe('documentation links', () => {
   test('does not mistake a locale-like article name for an existing prefix', () => {
     expect(localizeDocumentLink('/english', 'en')).toBe('/en/english')
     expect(localizeDocumentLink('/japanese', 'ja')).toBe('/ja/japanese')
-  })
-})
-
-const loadArticle = async (path: string): Promise<unknown> =>
-  // oxlint-disable-next-line rules/no-effect-runtime-run -- Each Vitest case runs an independent article load.
-  Effect.runPromise(getPage(path).content())
-
-describe('missing English article', () => {
-  test.each(['/guide/getting-started', '/ja/guide/getting-started'])(
-    'still loads the Japanese article at %s',
-    async (path) => {
-      await expect(loadArticle(path)).resolves.toBeDefined()
-    },
-  )
-
-  test('fails instead of serving available Japanese content', async () => {
-    await expect(loadArticle('/en/guide/getting-started')).rejects.toThrow(
-      'Documentation article is missing: en/missing-english-translation',
-    )
   })
 })

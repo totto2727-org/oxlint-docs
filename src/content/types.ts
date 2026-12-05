@@ -1,7 +1,4 @@
-import type { MarkdownError } from '@effront/markdown'
 import { Schema } from 'effect'
-import type { Effect } from 'effect'
-import type { ReactNode } from 'react'
 
 const heading = Schema.Struct({ id: Schema.String, title: Schema.String })
 const metadata = Schema.Struct({
@@ -14,4 +11,3 @@ const metadata = Schema.Struct({
 })
 
 export type DocPage = typeof metadata.Type
-export type RenderableDocPage = DocPage & { content: () => Effect.Effect<ReactNode, MarkdownError> }
