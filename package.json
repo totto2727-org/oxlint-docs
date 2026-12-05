@@ -34,6 +34,7 @@
     "@effront/vite": "^0.4.2",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/typography": "^0.5.20",
+    "@tailwindcss/vite": "^4.3.5",
     "@totto2727/gitignore-patterns": "^0.1.0",
     "@totto2727/oxlint": "^0.2.0",
     "@tsconfig/node-ts": "^23.6.5",
