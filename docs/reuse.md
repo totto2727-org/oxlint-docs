@@ -2,100 +2,38 @@
 
 ## Baseline
 
-Reference: [Effront](https://github.com/totto2727-org/effront), `app/docs` at `b561905cd773363a8d834ecf1a8279d551eee379`.
-Effront is the source of reused site components, not an upstream repository for this independent application.
-This app requests published `@effront/*` runtime packages with `^0.4.1` ranges.
-The lockfile and installed dependency tree resolve all five packages to the published `0.4.1` releases without local patches.
-The user authorized temporary exact-version release-age exceptions for these five releases only.
-Remove those exceptions after `2026-11-10T12:45:19.626Z`, 24 hours after the latest package publication.
-Other npm dependencies use compatible caret ranges, including prereleases.
-Only the official Vite+ core alias and bundled Vitest overrides remain, as required by [manual installation](https://viteplus.dev/guide/local-cli#manual-installation).
-Node.js, pnpm and Vite+ manage installation and project tasks, with `minimumReleaseAge: 1440` and `minimumReleaseAgeStrict: true`.
-The sole package-manager lockfile is `pnpm-lock.yaml`. Official overrides are in `pnpm-workspace.yaml` under `vite@*` and `vitest@*`.
-Local dev and preview use the existing workerd host, not an Effront Bun server. The published Alchemy CLI supports Node.js 24, so the app has no direct Bun runtime requirement. The development shell does not build a Bun dependency closure.
-It does not incorporate or change Effront runtime source.
-Licenses are in [third-party notices](../THIRD-PARTY-NOTICES.md).
+The original site reused components and cache behavior from [Effront](https://github.com/totto2727-org/effront), `app/docs` at `b561905cd773363a8d834ecf1a8279d551eee379`.
+See [third-party notices](../THIRD-PARTY-NOTICES.md) for attribution.
+This independent application no longer uses Effront or React runtime packages.
+The migration changes application runtime code and does not change upstream Effront runtime source.
 
-## Reused areas
+## Current architecture
 
-| Area                                  | Local paths                                                    |
-| ------------------------------------- | -------------------------------------------------------------- |
-| Persistent shell and navigation       | `src/components/docs-shell.tsx`                                |
-| Controls, theme and responsive styles | `src/components/ui/`, `src/lib/utils.ts`, `src/styles.css`     |
-| Code blocks and alerts                | `src/components/code-block*`, `src/components/markdown-alert*` |
-| Public response-cache policy          | `src/response-cache.ts` and its tests                          |
-| Server Markdown pipeline              | `src/content/markdown.tsx`                                     |
-| Local Cloudflare-runtime test host    | `tests/vite.config.ts`, `tests/playwright.config.ts`           |
+The application uses Effect UI for routes, server rendering, hydration and interactive navigation.
+`src/content/compiled-content-plugin.ts` compiles authored Markdown at build time.
+The browser and Worker consume the resulting documents without reading source files or invoking Git at request time.
+`src/entry.workers.ts` declares the Cloudflare Worker and `src/worker-pages.ts` handles HTML rendering.
+The official Alchemy Cloudflare integration builds and hosts the Worker and static assets.
+The Vite build runs the client before the Worker so server rendering can reference the generated asset entry.
 
-The shell changes only product text and destination links.
-Style behavior remains unchanged.
-The response-cache policy differs from the referenced Effront revision as described below.
+The optional shared Effect UI Vite and Alchemy integration packages are not published yet.
+This app uses the public Effect and Alchemy APIs directly and has no dependency on local links or unpublished tarballs.
+A separate isolated packed-consumer check exercised the shared packages, but publication is separate from this application migration.
 
-## Site changes
+## Content and operations
 
-- Replace Effront articles with Oxlint guides, presets and local rule references.
-- Store both languages in `src/content/`. Do not read Git, source files or the network during rendering.
-- Register authored routes explicitly and retain native 404 behavior.
-- Group local rule pages under TypeScript and Effect. Keep the shared settings and tracing references separate.
-- Redirect five external-rule URLs to the localized Effect preset's `official-effect` section.
-  GET/HEAD redirects use status 308 and preserve queries for HTML and Flight.
-- Build a documentation Worker and use a development-only Nix shell. Do not export an npm CLI or native executable.
-- Omit npm and FlakeHub publication workflows for this application.
-- Use independent `oxlint-docs` Alchemy state and the production-only domain `oxlint.totto2727.dev`.
-- Deploy main directly through the deployment workflow, not branch previews.
-  Keep validation in the separate CI workflow. Deployment does not run validation or wait for CI completion.
+The site maintains English and Japanese guides, presets and local rule references in `src/content/`.
+Routes and navigation are explicit and missing pages return 404.
+Retired rule URLs redirect to the relevant localized reference while retaining the query string.
+The site uses independent `oxlint-docs` Alchemy state and the production-only domain `oxlint.totto2727.dev`.
+Do not deploy or change cloud resources without authorization.
 
-These are application changes. The shared shell behavior, styles and Effront runtime source are unchanged.
+## Response cache
 
-## Response-cache customization
-
-The local cache middleware and its tests extend the behavior copied from Effront `b561905cd773363a8d834ecf1a8279d551eee379`.
-Public GET responses with status 200 and an HTML or Flight content type use the same public cache policy when Accept permits the actual response.
-Both representations permit matching explicit media ranges, `text/*` and `*/*`.
-The most specific matching media range determines eligibility, so an explicit `q=0` exclusion prevents a less specific wildcard fallback.
-The middleware does not select a representation or require explicit Flight acceptance in addition to HTTP negotiation.
-The middleware uses [negotiator](https://github.com/jshttp/negotiator) for Accept parsing, quality values, media-range precedence and response parameter matching.
-Duplicate ranges and malformed quality values follow the library's behavior instead of a separate local parser policy.
-Missing Accept headers, unsupported response types, non-GET requests and other response statuses remain outside the public policy.
-The policy keeps `Vary: Accept` and does not read or change response bodies.
-This is an application cache customization, not an Effront runtime source change.
-Local workerd tests check origin headers and representation bodies, not deployed CDN cache hits.
-
-## Published runtime compatibility
-
-The five Effront packages request `^0.4.1` without workspace links or local patches.
-The strict 24-hour release-age policy remains enabled, with only the five temporary `@effront/*@0.4.1` exceptions listed in `pnpm-workspace.yaml`.
-Official `nix develop -c vp install` regenerated the lockfile and removed the obsolete 0.4.0 patch metadata.
-The old 0.4.0 entries required user-authorized exact-version exceptions for that regeneration only. Those exceptions were removed immediately afterward, and frozen installation passed with only the 0.4.1 exceptions.
-The Worker imports `makeApplicationHttpEffect` from `@effront/alchemy/cloudflare/application` and calls `makeApplicationHttpEffect<typeof application>()`.
-Its type-only application import refers to `src/entry.effront.tsx`, the same module configured in `effront({ application: './src/entry.effront.tsx' })`.
-The adapter supplies the static application import only in the RSC compilation graph, so infrastructure planning does not evaluate the application.
-Keep `effront(...)` before `effrontAlchemy()` and preserve the Tailwind plugin.
-
-The permanent consumer type regression test remains in `src/entry.workers.test.ts`.
-Only the official Vite+ core `1.1.0` and bundled Vitest `5.0.3` exact overrides remain.
-Effect and its platform packages use `^4.0.2` and resolve to `4.0.2`.
-React and React DOM resolve to `19.3.0`.
-Vite Plus and the Vite core alias use `^1.1.0` and resolve to `1.1.0`.
-Alchemy and its Cloudflare runtime use `^2.0.0-beta.81`, which supports stable Effect 4.
-Effect HTTP imports use `effect/http`.
-The development-only Nix overlay uses revision `af16f6183aec0717d8975ee858c910ab43babee6` for the global Vite Plus `1.0.0` CLI.
-Vite Plus task inputs and outputs use the nested `cache` configuration.
-See [run configuration](https://viteplus.dev/config/run) and [automatic tracking](https://viteplus.dev/guide/automatic-data-tracking).
-The original Effront source attribution remains unchanged.
-
-## External policy documentation
-
-The site uses the [application preset from `@totto2727/oxlint` 0.2.0](https://github.com/totto2727-org/oxlint/blob/bed13483292d75318f9ca01e124aa666edaa8202/src/preset.ts).
-The site documents 36 local rules and four rules from [Effect's Oxc sources](https://github.com/Effect-TS/effect/tree/b1d200c40a1dad69def51ebdbf0a1a612a12b8ac/packages/tools/oxc/src/oxlint/rules).
-The package includes those four implementations directly. The site does not install Effect's private tools package.
-The two local import extension rules replace `no-js-extension-imports`.
-The presets use native Oxlint rules without Ultracite. The site also enables TypeScript compiler diagnostics.
-
-## Operational limits
-
-Local dev, build and preview use the local host configuration.
-Local cache tests validate origin headers, not managed CDN hits or version isolation.
-The public cache policy also applies to requests with cookies or authorization headers.
-Do not add personalized content behind this middleware.
-Keep rule descriptions synchronized with the library's source and tests.
+`src/response-cache.ts` retains the public response-cache policy and its tests.
+Public GET responses with status 200 and an eligible content type are cached only when the Accept header permits that representation.
+Negotiator handles media ranges, quality values and precedence.
+Other methods, statuses and unsupported response types remain outside the public policy.
+The policy preserves `Vary: Accept` and does not alter response bodies.
+Local workerd tests validate origin headers, not CDN cache hits.
+The policy also applies to requests with cookies or authorization headers, so do not add personalized content behind it.

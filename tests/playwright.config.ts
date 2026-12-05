@@ -11,17 +11,17 @@ export default defineConfig({
   testMatch: '*.e2e.ts',
   use: {
     ...devices['Desktop Chrome'],
-    baseURL: 'http://127.0.0.1:4394',
+    baseURL: 'http://127.0.0.1:24873',
     trace: 'retain-on-failure',
   },
   webServer: {
     command:
-      'vp build --config tests/vite.config.ts && vp preview --config tests/vite.config.ts --host 127.0.0.1 --port 4394 --strictPort',
+      'vp build --config tests/vite.config.ts && vp preview --config tests/vite.config.ts --host 127.0.0.1 --port 24873 --strictPort',
     cwd: fileURLToPath(new URL('../', import.meta.url)),
     gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
     reuseExistingServer: false,
     timeout: 180_000,
-    url: 'http://127.0.0.1:4394',
+    url: 'http://127.0.0.1:24873',
   },
   workers: 1,
 })

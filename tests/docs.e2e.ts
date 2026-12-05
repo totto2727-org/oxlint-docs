@@ -34,11 +34,11 @@ for (const locale of ['en', 'ja'] as const) {
       expect(response.status()).toBe(200)
       const body = await response.text()
       expect(body).toContain(`lang="${locale}"`)
-      expect(body).toContain(`data-doc-page="/${locale}/rules/${rule.name}"`)
+      expect(body).toContain(`<h1>${rule.name}</h1>`)
       for (const id of ['purpose', 'options', 'invalid', 'valid', 'fixes', 'source']) {
         expect(body).toContain(`id="${id}"`)
       }
-      expect(body).toContain('data-code-block')
+      expect(body).toContain('<pre')
       expect(body).not.toContain('architecture-baseline')
     }
   })
@@ -55,7 +55,7 @@ for (const locale of ['en', 'ja'] as const) {
     await expect(article).toContainText('TS2307')
     await expect(article).toContainText('namedComponents')
     await expect(article).toContainText('unnamedComponents')
-    const blocks = article.locator('[data-code-block]')
+    const blocks = article.locator('pre')
     const callback = blocks.filter({ hasText: 'const onSave' })
     await expect(callback).toContainText('void save().catch(reportFailure)')
     await expect(callback).toContainText('return true')
@@ -137,7 +137,7 @@ test('preserves shell state across client navigation and switches article langua
   await page.goto('/en')
   await expect(page.locator('h1')).toHaveText('Overview')
   await expect(page.locator('aside').first()).toBeVisible()
-  const input = page.getByPlaceholder('Search guides')
+  const input = page.locator('aside').getByPlaceholder('Search guides')
   await expect(async () => {
     await input.fill('')
     await input.fill('extension')
@@ -146,7 +146,7 @@ test('preserves shell state across client navigation and switches article langua
     })
   }).toPass({ timeout: 5000 })
   await page
-    .locator('[data-slot="sidebar-content"] a')
+    .locator('aside [data-slot="sidebar-content"] a')
     .filter({ hasText: /^require-import-extension$/u })
     .click()
   await expect(page.locator('h1')).toHaveText('require-import-extension')
@@ -163,7 +163,7 @@ test('serves navigable articles without JavaScript', async ({ browser, baseURL }
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false })
   const page = await context.newPage()
   await page.goto('/en/presets/typescript')
-  await expect(page.locator('noscript a[href="/en/rules/no-let"]')).toBeVisible()
+  await expect(page.locator('aside a[href="/en/rules/no-let"]')).toBeVisible()
   await expect(page.locator('#baseline')).toHaveText('Oxlint rules')
   await expect(page.locator('article')).toContainText('They add Vitest rules only')
   await expect(page.locator('#included')).toBeVisible()

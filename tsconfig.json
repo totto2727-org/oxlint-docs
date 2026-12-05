@@ -5,6 +5,7 @@
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "paths": { "virtual:docs/compiled-content": ["./src/content/compiled-content-types.d.ts"] },
     "types": ["node", "vite-plus/client"],
     "jsx": "react-jsx",
     "noEmit": true,

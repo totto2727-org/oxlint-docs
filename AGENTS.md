@@ -2,19 +2,19 @@
 
 ## Repository structure
 
-| Path                                      | Purpose                                                  |
-| ----------------------------------------- | -------------------------------------------------------- |
-| `src/entry.effront.tsx`                   | Routes, layout, metadata, redirects and cache middleware |
-| `src/entry.workers.ts`                    | Production Worker entry and native cache integration     |
-| `src/components/`, `src/styles.css`       | Shared shell, controls and styles                        |
-| `src/content/rules.ts`                    | English and Japanese local rule reference                |
-| `src/content/policies.ts`                 | External Effect rule names and source revision           |
-| `src/content/documents.ts`                | Rendered guides, presets and rule articles               |
-| `src/content/catalog.ts`, `en/catalog.ts` | Metadata and navigation                                  |
-| `src/content/markdown.tsx`                | Server-side Markdown rendering                           |
-| `src/response-cache.ts`                   | Public response-cache policy                             |
-| `tests/`                                  | Local HTTP and browser acceptance tests                  |
-| `vite.config.ts`                          | Task entry points                                        |
+| Path                                     | Purpose                                              |
+| ---------------------------------------- | ---------------------------------------------------- |
+| `src/app-ui.ts`, `src/routes.ts`         | Effect UI application and routes                     |
+| `src/entry.workers.ts`                   | Production Worker entry and native cache integration |
+| `src/components/`, `src/styles.css`      | Shared shell, controls and styles                    |
+| `src/content/rules.ts`                   | English and Japanese local rule reference            |
+| `src/content/policies.ts`                | External Effect rule names and source revision       |
+| `src/content/documents.ts`               | Rendered guides, presets and rule articles           |
+| `src/content/catalog.ts`                 | Metadata and navigation                              |
+| `src/content/compiled-content-plugin.ts` | Build-time Markdown compilation                      |
+| `src/response-cache.ts`                  | Public response-cache policy                         |
+| `tests/`                                 | Local HTTP and browser acceptance tests              |
+| `vite.config.ts`                         | Task entry points                                    |
 
 ## Development commands
 
@@ -48,11 +48,11 @@ Do not generate a Bun lock or a Bun Nix dependency file.
 - Keep Rules and Presets separate. Group rules into TypeScript and Effect only.
 - Describe the incorporated rule names and their source in the Effect reference. Do not duplicate their details.
 - Identify Effect rules as incorporated MIT implementations, not a separately installed plugin.
-- Redirect old external rule URLs to the localized Effect reference. Redirect removed local rules to their replacement or the rule list. Preserve queries for HTML and Flight.
+- Redirect old external rule URLs to the localized Effect reference. Redirect removed local rules to their replacement or the rule list. Preserve queries for HTML.
 - Read actual rule source, tests and preset exports before changing a claim.
 - Treat examples as single-rule demonstrations. State when declarations are omitted.
 - Preserve heading IDs, localized links, explicit routes and persistent shell state.
-- Parse Markdown on the server. Do not fetch sources or run Git during rendering.
+- Compile Markdown at build time. Do not fetch sources or run Git during rendering.
 - Apply English writing principles to source prose. Review Japanese translation accuracy separately.
 - Document shared Oxlint settings separately from the application and library tracing modes.
 - Use the application preset for lint. Keep formatting settings in the Vite+ formatter configuration.
@@ -60,10 +60,10 @@ Do not generate a Bun lock or a Bun Nix dependency file.
 
 ### Cache checks
 
-Keep the response-cache unit tests and HTML/Flight acceptance tests.
+Keep the response-cache unit tests and HTML acceptance tests.
 Use this cache policy for public content only. Do not add personalized content.
 Local workerd tests prove origin headers, not managed CDN cache hits.
-Check deployed HTML and Flight headers separately after an authorized deployment.
+Check deployed HTML headers after an authorized deployment.
 
 ### Production
 
@@ -88,7 +88,7 @@ The pinned nixpkgs pnpm bootstraps the exact `packageManager` version, currently
 Resolve other dependency coherence through compatible manifest and peer ranges, not overrides.
 Keep reviewed workerd and esbuild installation policy in `allowBuilds` in `pnpm-workspace.yaml`.
 Change `flake.lock` only when changing Nix inputs.
-Keep strictest before node-ts, the required JSX options and current React/Effect versions.
+Keep strictest before node-ts, the required compiler options and current Effect version.
 Keep no semicolons, single quotes, width 120 and unwrapped Markdown.
 Keep shared CI actions on `@main` and preserve their Nix environment loading.
 

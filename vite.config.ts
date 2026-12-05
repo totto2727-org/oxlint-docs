@@ -1,19 +1,25 @@
-import { effrontAlchemy } from '@effront/alchemy/cloudflare/vite'
-import { effrontTailwind } from '@effront/tailwind'
-import { effront } from '@effront/vite'
+import tailwind from '@tailwindcss/vite'
 import { generateIgnorePatterns } from '@totto2727/gitignore-patterns'
 import preset from '@totto2727/oxlint/preset/application'
 import { defineConfig } from 'vite-plus'
+import { compiledContent } from './src/content/compiled-content-plugin.ts'
 
 const ignorePatterns = await generateIgnorePatterns(new URL('.', import.meta.url))
 
 // oxlint-disable-next-line import/no-default-export -- Vite loads the default export.
 export default defineConfig({
-  plugins: [
-    effrontTailwind({ stylesheet: './src/styles.css' }),
-    effront({ application: './src/entry.effront.tsx' }),
-    effrontAlchemy(),
-  ],
+  builder: {
+    buildApp: async (builder) => {
+      const { client, worker } = builder.environments
+      if (!client || !worker) {
+        // oxlint-disable-next-line rules/require-tagged-error -- Vite reports configuration errors at the build boundary.
+        throw new Error('Client and Worker environments are required')
+      }
+      await builder.build(client)
+      await builder.build(worker)
+    },
+  },
+  environments: { client: { build: { outDir: 'dist/client' } } },
   fmt: {
     arrowParens: 'always',
     ignorePatterns,
@@ -29,7 +35,7 @@ export default defineConfig({
     ignorePatterns,
     options: { ...preset.options, typeCheck: true },
   },
-  test: { dir: 'src' },
+  plugins: [compiledContent(), tailwind()],
   run: {
     tasks: {
       build: {
@@ -57,4 +63,5 @@ export default defineConfig({
       'test:browser': 'playwright test --config tests/playwright.config.ts',
     },
   },
+  test: { dir: 'src' },
 })

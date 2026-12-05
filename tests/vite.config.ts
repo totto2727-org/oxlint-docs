@@ -17,7 +17,8 @@ export default defineConfig({
     cloudflare({
       compatibilityDate: '2026-09-01',
       compatibilityFlags: ['nodejs_compat'],
-      viteEnvironments: { children: ['ssr'], entry: 'rsc' },
+      main: './tests/worker.ts',
+      viteEnvironments: { entry: 'worker' },
       worker: {
         bindings: [Text.local('ALCHEMY_STACK_NAME', 'oxlint-docs-acceptance'), Text.local('ALCHEMY_STAGE', 'test')],
         name: 'oxlint-docs-acceptance',
