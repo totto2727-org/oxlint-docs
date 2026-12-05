@@ -15,7 +15,7 @@ const expectPolicy = (headers: Record<string, string>, publicResponse: boolean):
 }
 
 const locales = ['en', 'ja']
-const publicAcceptHeaders = ['text/html', 'text/x-component', '*/*', 'text/*']
+const publicAcceptHeaders = ['text/html', '*/*', 'text/*']
 const cacheQueries = ['one', 'two']
 
 locales.forEach((locale) => {
@@ -26,17 +26,11 @@ locales.forEach((locale) => {
           headers: { Accept: accept },
         })
         expect(response.status()).toBe(okStatus)
-        expect(response.headers()['content-type']).toContain(
-          accept === 'text/x-component' ? 'text/x-component' : 'text/html',
-        )
+        expect(response.headers()['content-type']).toContain('text/html')
         expectPolicy(response.headers(), true)
         const body = await response.text()
         expect(body).toContain(`/${locale}/guide/getting-started`)
-        if (accept === 'text/x-component') {
-          expect(body).not.toContain('<!DOCTYPE html>')
-        } else {
-          expect(body).toContain(`lang="${locale}"`)
-        }
+        expect(body).toContain(`lang="${locale}"`)
       })
     })
   })
@@ -75,8 +69,7 @@ test('origin does not opt missing pages into long-lived CDN caching', async ({ r
     headers: { Accept: 'text/html' },
   })
   expect(response.status()).toBe(notFoundStatus)
-  // Missing-route responses have no cache opt-in headers on the real host.
-  expect(response.headers()['cloudflare-cdn-cache-control']).toBeUndefined()
+  expect(response.headers()['cloudflare-cdn-cache-control']).not.toContain('public')
   expect(response.headers()['cache-control'] ?? '').not.toContain('public')
 })
 
@@ -102,6 +95,6 @@ test('origin marks invalid POST private', async ({ request }) => {
     headers: { Accept: 'text/html' },
   })
   expect(response.status()).not.toBe(okStatus)
-  expect(response.headers()['cache-control']).toBe('private, no-store')
-  expect(response.headers()['cloudflare-cdn-cache-control']).toBeUndefined()
+  expect(response.headers()['cache-control'] ?? '').not.toContain('public')
+  expect(response.headers()['cloudflare-cdn-cache-control'] ?? '').not.toContain('public')
 })

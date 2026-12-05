@@ -2,19 +2,19 @@
 
 ## Repository structure
 
-| Path                                      | Purpose                                                  |
-| ----------------------------------------- | -------------------------------------------------------- |
-| `src/app-ui.ts`, `src/routes.ts`         | Effect UI application and routes |
-| `src/entry.workers.ts`                    | Production Worker entry and native cache integration     |
-| `src/components/`, `src/styles.css`       | Shared shell, controls and styles                        |
-| `src/content/rules.ts`                    | English and Japanese local rule reference                |
-| `src/content/policies.ts`                 | External Effect rule names and source revision           |
-| `src/content/documents.ts`                | Rendered guides, presets and rule articles               |
-| `src/content/catalog.ts`                  | Metadata and navigation                                  |
-| `src/content/compiled-content-plugin.ts`  | Build-time Markdown compilation                           |
-| `src/response-cache.ts`                   | Public response-cache policy                             |
-| `tests/`                                  | Local HTTP and browser acceptance tests                  |
-| `vite.config.ts`                          | Task entry points                                        |
+| Path                                     | Purpose                                              |
+| ---------------------------------------- | ---------------------------------------------------- |
+| `src/app-ui.ts`, `src/routes.ts`         | Effect UI application and routes                     |
+| `src/entry.workers.ts`                   | Production Worker entry and native cache integration |
+| `src/components/`, `src/styles.css`      | Shared shell, controls and styles                    |
+| `src/content/rules.ts`                   | English and Japanese local rule reference            |
+| `src/content/policies.ts`                | External Effect rule names and source revision       |
+| `src/content/documents.ts`               | Rendered guides, presets and rule articles           |
+| `src/content/catalog.ts`                 | Metadata and navigation                              |
+| `src/content/compiled-content-plugin.ts` | Build-time Markdown compilation                      |
+| `src/response-cache.ts`                  | Public response-cache policy                         |
+| `tests/`                                 | Local HTTP and browser acceptance tests              |
+| `vite.config.ts`                         | Task entry points                                    |
 
 ## Development commands
 
