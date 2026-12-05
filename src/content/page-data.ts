@@ -1,0 +1,24 @@
+import { Option, Predicate } from 'effect'
+import { catalog } from './catalog.ts'
+import { documents } from './documents.ts'
+import { documentLocale, documentPath, localizedPath } from './locale.ts'
+import type { DocLocale } from './locale.ts'
+
+export const documentNavigation = (locale: DocLocale, prefixed: boolean): ReturnType<typeof catalog> =>
+  catalog(locale).map((page) => Object.assign(page, { slug: prefixed ? localizedPath(page.slug, locale) : page.slug }))
+
+export const documentData = (
+  pathname: string,
+): Option.Option<{ page: ReturnType<typeof catalog>[number]; source: string }> => {
+  const locale = documentLocale(pathname)
+  const path = documentPath(pathname)
+  const page = catalog(locale).find((item) => item.slug === path)
+  if (Predicate.isNullish(page)) {
+    return Option.none()
+  }
+  const source = documents(locale)[`${page.source.replace(/^\//u, '')}.md`]
+  if (Predicate.isNullish(source)) {
+    return Option.none()
+  }
+  return Option.some({ page, source })
+}
