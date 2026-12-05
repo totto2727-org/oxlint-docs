@@ -11,6 +11,9 @@ const INTERNAL_ERROR = 500
 const OK = 200
 const NOT_FOUND = 404
 
+// The Vite host accepts an explicit empty list when every page is rendered on demand.
+export const prerender: string[] = []
+
 // oxlint-disable-next-line import/no-default-export -- Effect's Vite server host loads the registered routes as its default.
 export default layerHttp(DocsApp, {
   base: import.meta.env.BASE_URL,
