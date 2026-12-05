@@ -1,7 +1,7 @@
 /* oxlint-disable rules/no-effect-subpath-import, unicorn/max-nested-calls -- Effect's HTML builder mirrors the document tree. */
 import { Option, Predicate, Schema } from 'effect'
 import { Head, Router, UiSchema } from 'effect/ui'
-import { Html, HtmlHead, Markdown, MarkdownParser } from 'effect/ui/html'
+import { Html, HtmlHead, Markdown } from 'effect/ui/html'
 import { docsShell } from './components/docs-shell-ui.ts'
 import { documentLocale, localizeDocumentLink } from './content/locale.ts'
 import { documentData, documentNavigation } from './content/page-data.ts'
@@ -42,13 +42,10 @@ export const DocsApp = Html.component({
     if (Option.isNone(data)) {
       return html.main.children(html.h1.children(locale === 'en' ? 'Page not found' : 'ページが見つかりません'))
     }
-    const { page, source } = data.value
+    const { page, document } = data.value
     const prefixed = /^\/(?:en|ja)(?:\/|$)/u.test(path)
     const navigation = documentNavigation(locale, prefixed)
     const current = navigation.find((item) => item.slug === path) ?? page
-    const markdown = MarkdownParser.parseMarkdown(
-      source.replaceAll(/^(?<title>#{1,6}\s+.*?)\s+\{#[^}]+\}\s*$/gmu, '$<title>'),
-    )
     return docsShell(html, {
       content: html.article.class('prose prose-neutral max-w-none dark:prose-invert').children(
         html.header.children(
@@ -56,7 +53,7 @@ export const DocsApp = Html.component({
           html.h1.children(page.title),
           html.p.children(page.description),
         ),
-        Markdown.view(html, markdown, {
+        Markdown.view(html, document, {
           views: {
             Heading: (builder, heading, content) => {
               const label = heading.content

@@ -4,16 +4,12 @@ import { effront } from '@effront/vite'
 import { generateIgnorePatterns } from '@totto2727/gitignore-patterns'
 import preset from '@totto2727/oxlint/preset/application'
 import { defineConfig } from 'vite-plus'
+import { compiledContent } from './src/content/compiled-content-plugin.ts'
 
 const ignorePatterns = await generateIgnorePatterns(new URL('.', import.meta.url))
 
 // oxlint-disable-next-line import/no-default-export -- Vite loads the default export.
 export default defineConfig({
-  plugins: [
-    effrontTailwind({ stylesheet: './src/styles.css' }),
-    effront({ application: './src/entry.effront.tsx' }),
-    effrontAlchemy(),
-  ],
   fmt: {
     arrowParens: 'always',
     ignorePatterns,
@@ -29,7 +25,12 @@ export default defineConfig({
     ignorePatterns,
     options: { ...preset.options, typeCheck: true },
   },
-  test: { dir: 'src' },
+  plugins: [
+    compiledContent(),
+    effrontTailwind({ stylesheet: './src/styles.css' }),
+    effront({ application: './src/entry.effront.tsx' }),
+    effrontAlchemy(),
+  ],
   run: {
     tasks: {
       build: {
@@ -57,4 +58,5 @@ export default defineConfig({
       'test:browser': 'playwright test --config tests/playwright.config.ts',
     },
   },
+  test: { dir: 'src' },
 })
