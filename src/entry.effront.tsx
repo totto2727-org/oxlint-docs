@@ -2,9 +2,9 @@ import { Application } from '@effront/core'
 import { Context, Effect, Layer, Predicate } from 'effect'
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { DocsShell } from './components/docs-shell.tsx'
-import { documentLocale, documentPath, localizedPath } from './content/locale.ts'
+import { documentLocale } from './content/locale.ts'
 import { getPage, localizedNavigation, navigation, navigationItem } from './content/pages.ts'
-import { retiredRuleRedirects } from './content/policies.ts'
+import { retiredRuleLocation } from './redirects.ts'
 import { responseCache } from './response-cache.ts'
 import type { ReactElement } from 'react'
 import type { RenderableDocPage } from './content/types.ts'
@@ -22,16 +22,9 @@ const RetiredRuleRedirects = HttpRouter.middleware(
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest
       const url = new URL(request.url, 'https://oxlint.local')
-      if (request.method === 'GET' || request.method === 'HEAD') {
-        const path = documentPath(url.pathname).replace(/\/+$/u, '')
-        const target = retiredRuleRedirects.get(path)
-        if (Predicate.isNotNullish(target)) {
-          const destination = new URL(target, url.origin)
-          const location = hasLocalePath(url.pathname)
-            ? localizedPath(destination.pathname, documentLocale(url.pathname))
-            : destination.pathname
-          return HttpServerResponse.redirect(`${location}${url.search}${destination.hash}`, { status: 308 })
-        }
+      const location = retiredRuleLocation(request.method, url)
+      if (Predicate.isNotNullish(location)) {
+        return HttpServerResponse.redirect(location, { status: 308 })
       }
       return yield* httpEffect
     }),
