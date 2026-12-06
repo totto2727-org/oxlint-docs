@@ -29,6 +29,5 @@ export const Button = ({
   ...props
 }: React.ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { asChild?: boolean }): React.JSX.Element => {
   const Comp = asChild ? Slot.Root : 'button'
-  // oxlint-disable-next-line react/forbid-component-props, react/jsx-props-no-spreading -- The Radix Slot must receive native button props and the merged class name.
   return <Comp data-slot='button' className={cn(buttonVariants({ size, variant }), className)} {...props} />
 }

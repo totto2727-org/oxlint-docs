@@ -41,7 +41,7 @@ const expectedPolicy = (isPublic: boolean): PolicyHeaders => ({
   variesOnAccept: true,
 })
 
-// oxlint-disable-next-line eslint/max-statements, eslint/max-lines-per-function -- This suite registers the related cache policy cases without performing setup in the callback.
+// oxlint-disable-next-line eslint/max-lines-per-function -- This suite registers the related cache policy cases without performing setup in the callback.
 describe('docs cache middleware', () => {
   test.each([
     'text/html',

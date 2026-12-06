@@ -36,7 +36,6 @@ const makeComponents = (locale?: DocLocale): Components => {
     return { ...markdownAlertComponents, ProsePre: pre }
   }
   const link = ({ children, href, ...props }: ComponentProps<'a'>): ReactElement => (
-    // oxlint-disable-next-line react/jsx-props-no-spreading -- Preserve attributes provided by the Markdown rendering contract.
     <a {...props} href={localizeDocumentLink(href, locale)}>
       {children}
     </a>
@@ -60,7 +59,6 @@ const renderContent = (
       throw new MissingArticle({ message: `Documentation article is missing: ${source.replace(/^\//u, '')}` })
     }
     const document = yield* parseMarkdown(entry)
-    // oxlint-disable-next-line react/forbid-component-props -- Effront's MarkdownDocument wraps prose with its documented className prop.
     return <MarkdownDocument className='docs-markdown' components={components} value={document} />
   })
 

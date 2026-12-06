@@ -1,7 +1,5 @@
 import { Fragment } from 'react'
 import type { CSSProperties, JSX } from 'react'
-/* oxlint-disable import/max-dependencies -- Shiki languages are statically selected to keep rendering offline and WASM-free. */
-/* oxlint-disable react/jsx-max-depth, react/no-array-index-key -- Immutable token and line positions are stable keys in this server-rendered code tree. */
 import { Predicate } from 'effect'
 import { createHighlighterCoreSync } from 'shiki/core'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
@@ -79,23 +77,25 @@ export const CodeBlock = ({ code, language = 'text' }: CodeBlockProps): JSX.Elem
   // Not an unconditional trailing newline or trimmed/normalized source string.
   const endings = code.match(/\r?\n/gu) ?? []
 
+  const renderedLines = lines.map((line, lineIndex) => (
+    // oxlint-disable-next-line react/no-array-index-key -- Immutable token and line positions are stable keys in this server-rendered code tree.
+    <Fragment key={lineIndex}>
+      <span className='line'>
+        {line.map((token, tokenIndex) => (
+          // oxlint-disable-next-line react/no-array-index-key -- Immutable token and line positions are stable keys in this server-rendered code tree.
+          <span key={tokenIndex} style={tokenStyle(token)}>
+            {token.content}
+          </span>
+        ))}
+      </span>
+      {endings[lineIndex] ?? ''}
+    </Fragment>
+  ))
+
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users must be able to focus and scroll wide code excerpts.
     <pre className='shiki github-dark' data-code-block='' data-language={lang} style={rootStyle} tabIndex={0}>
-      <code>
-        {lines.map((line, lineIndex) => (
-          <Fragment key={lineIndex}>
-            <span className='line'>
-              {line.map((token, tokenIndex) => (
-                <span key={tokenIndex} style={tokenStyle(token)}>
-                  {token.content}
-                </span>
-              ))}
-            </span>
-            {endings[lineIndex] ?? ''}
-          </Fragment>
-        ))}
-      </code>
+      <code>{renderedLines}</code>
     </pre>
   )
 }

@@ -1,21 +1,11 @@
-/* oxlint-disable eslint/max-lines -- Keep both translations and examples together for every rule. */
 import type { DocLocale } from './locale.ts'
+import type { RuleArticle } from './rule-article.ts'
 
-/* oxlint-disable rules/no-readonly -- Preserve the public immutable article contract. */
-export interface RuleArticle {
-  readonly name: string
-  readonly group: 'TypeScript' | 'Effect'
-  readonly purpose: readonly [string, string]
-  readonly details: readonly [string, string]
-  readonly invalid: string
-  readonly valid: string
-  readonly optIn?: boolean
-  readonly fixable?: boolean
-  readonly options?: readonly [string, string]
-}
+export type { RuleArticle } from './rule-article.ts'
 
 // Keep this inventory in sync with the installed shared preset.
 // Examples are syntax fixtures for this individual rule, not complete runnable programs.
+// oxlint-disable-next-line rules/no-readonly -- Preserve the public immutable article contract.
 export const ruleArticles: readonly RuleArticle[] = [
   {
     name: 'consistent-import-extension',
@@ -73,8 +63,8 @@ export const ruleArticles: readonly RuleArticle[] = [
       'ESLint ではなく Oxlint の抑制コメントを使います。',
     ],
     details: [
-      'The rule detects eslint-disable, eslint-disable-line and eslint-disable-next-line in line and block comments. Fixes replace the directive name and keep the rule list and reason. To require a reason for each suppression, also enable [require-disable-reason](/rules/require-disable-reason).',
-      '行・ブロックコメントの eslint-disable、eslint-disable-line、eslint-disable-next-line を検出します。修正は名前だけを置換し、ルール一覧と理由を保持します。各抑制に理由を必須にするには、[require-disable-reason](/rules/require-disable-reason) も有効にします。',
+      'The rule detects eslint-disable, eslint-disable-line and eslint-disable-next-line in line and block comments. The automatic fix preserves the rule list and reason for next-line directives. Move wider exceptions to the individual diagnostic lines. To require a reason for each suppression, also enable [require-disable-reason](/rules/require-disable-reason).',
+      '行・ブロックコメントの eslint-disable、eslint-disable-line、eslint-disable-next-line を検出します。next-line の自動修正はルール一覧と理由を保持します。範囲指定は該当する診断行の直前に移してください。各抑制に理由を必須にするには、[require-disable-reason](/rules/require-disable-reason) も有効にします。',
     ],
     invalid: '// eslint-disable-next-line no-console\nconsole.log(1)',
     valid: '// oxlint-disable-next-line no-console -- boundary logging\nconsole.log(1)',
@@ -129,6 +119,17 @@ export const ruleArticles: readonly RuleArticle[] = [
     ],
     invalid: "const el = <div style='color: red' />",
     valid: "const el = <div style={{ color: 'red' }} />",
+  },
+  {
+    name: 'require-disable-next-line',
+    group: 'TypeScript',
+    purpose: ['Limit each Oxlint exception to the following line.', 'Oxlint の例外を直後の1行に限定します。'],
+    details: [
+      'Place a reasoned oxlint-disable-next-line comment above the diagnostic. Remove the old directive, run lint, and add an exception only where the reported code needs one. The shared presets also check ESLint directives and missing reasons.',
+      '既存の範囲指定を外して lint を実行し、例外が必要な診断行の直前に、規則名と理由を付けた oxlint-disable-next-line を置きます。共有プリセットは ESLint 形式と理由の欠落も検査します。',
+    ],
+    invalid: 'console.log(event) // oxlint-disable-line no-console -- The CLI emits the requested event.',
+    valid: '// oxlint-disable-next-line no-console -- The CLI emits the requested event.\nconsole.log(event)',
   },
   {
     name: 'require-disable-reason',
@@ -519,8 +520,6 @@ export const ruleArticles: readonly RuleArticle[] = [
   },
 ]
 
-/* oxlint-enable rules/no-readonly */
-
 export const ruleHeadings = (locale: DocLocale): { id: string; title: string }[] => [
   { id: 'purpose', title: locale === 'en' ? 'Purpose and behavior' : '目的と動作' },
   { id: 'options', title: locale === 'en' ? 'Options' : 'オプション' },
@@ -531,7 +530,7 @@ export const ruleHeadings = (locale: DocLocale): { id: string; title: string }[]
 ]
 
 const fence = (code: string): string => `\`\`\`tsx\n${code}\n\`\`\``
-const sourceBase = 'https://github.com/totto2727-org/oxlint/blob/b4038e28d70dcc8fb35ea10526619577390e9acc/src/rules/'
+const sourceBase = 'https://github.com/totto2727-org/oxlint/blob/200710e9af343ef6b395272b8d0bee34a93e0bbb/src/rules/'
 
 const languageIndex = { en: 0, ja: 1 } as const
 const filenameException = [
@@ -547,7 +546,7 @@ const ruleFixes = (rule: RuleArticle, locale: DocLocale): string => {
   ] as const
   const manual = ['No automatic fix.', '自動修正はありません。'] as const
   const fixes = (rule.fixable === true ? fixed : manual)[language]
-  if (rule.name === 'require-disable-reason') {
+  if (rule.name === 'require-disable-reason' || rule.name === 'require-disable-next-line') {
     return fixes
   }
   if (rule.name === 'no-index-filename') {

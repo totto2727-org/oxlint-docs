@@ -1,5 +1,3 @@
-/* oxlint-disable rules/no-for-loops, eslint/no-await-in-loop -- Register parameterized browser tests and check requests serially to avoid overloading workerd. */
-/* oxlint-disable eslint/no-magic-numbers, eslint/max-statements -- Keep expected HTTP status codes, inventory counts and browser interactions explicit. */
 import { expect, test } from '@playwright/test'
 // oxlint-disable-next-line import/no-relative-parent-imports -- Verify the shipped policy data against rendered documentation.
 import { effectRuleSource, externalEffectRuleNames } from '../src/content/policies.ts'
@@ -17,7 +15,16 @@ const redirects = new Map([
   ['no-raw-hono-create-middleware', '/#rules'],
 ])
 
-for (const locale of ['en', 'ja'] as const) {
+const localRuleCount = 38
+const typeScriptRuleCount = 12
+const effectRuleCount = 26
+
+const locales = ['en', 'ja'] as const
+const status = { ok: 200, permanentRedirect: 308, notFound: 404 }
+const presetCount = 2
+const absentCount = 0
+
+locales.forEach((locale) => {
   test(`getting started shows the npm install route in ${locale}`, async ({ page }) => {
     await page.goto(`/${locale}/guide/getting-started`)
     const article = page.locator('article')
@@ -27,20 +34,18 @@ for (const locale of ['en', 'ja'] as const) {
     await expect(article).not.toContainText('.tgz')
     await expect(article).not.toContainText('npm pack')
   })
-  test(`all 37 local rule pages render the authored content and anchors in ${locale}`, async ({ request }) => {
-    expect(ruleArticles).toHaveLength(37)
-    for (const rule of ruleArticles) {
+  ruleArticles.forEach((rule) => {
+    test(`renders the authored ${rule.name} rule and anchors in ${locale}`, async ({ request }) => {
       const response = await request.get(`/${locale}/rules/${rule.name}`, { headers: { Accept: 'text/html' } })
-      expect(response.status()).toBe(200)
+      expect(response.status()).toBe(status.ok)
       const body = await response.text()
       expect(body).toContain(`lang="${locale}"`)
       expect(body).toContain(`data-doc-page="/${locale}/rules/${rule.name}"`)
-      for (const id of ['purpose', 'options', 'invalid', 'valid', 'fixes', 'source']) {
-        expect(body).toContain(`id="${id}"`)
-      }
+      const anchors = ['purpose', 'options', 'invalid', 'valid', 'fixes', 'source']
+      expect(anchors.filter((id) => !body.includes(`id="${id}"`))).toEqual([])
       expect(body).toContain('data-code-block')
       expect(body).not.toContain('architecture-baseline')
-    }
+    })
   })
   test(`shared rules show native policy and React examples in ${locale}`, async ({ page }) => {
     await page.goto(`/${locale}/presets/typescript`)
@@ -55,7 +60,10 @@ for (const locale of ['en', 'ja'] as const) {
     await expect(article).toContainText('TS2307')
     await expect(article).toContainText('namedComponents')
     await expect(article).toContainText('unnamedComponents')
-    const blocks = article.locator('[data-code-block]')
+  })
+  test(`React examples render in ${locale}`, async ({ page }) => {
+    await page.goto(`/${locale}/presets/typescript`)
+    const blocks = page.locator('article [data-code-block]')
     const callback = blocks.filter({ hasText: 'const onSave' })
     await expect(callback).toContainText('void save().catch(reportFailure)')
     await expect(callback).toContainText('return true')
@@ -71,13 +79,16 @@ for (const locale of ['en', 'ja'] as const) {
     const sidebar = page.locator('[data-slot="sidebar-content"]')
     const rules = sidebar.getByRole('list', { exact: true, name: 'Rules' })
     const presets = sidebar.getByRole('list', { exact: true, name: 'Presets' })
-    await expect(rules.getByRole('link')).toHaveCount(37)
-    await expect(presets.getByRole('link')).toHaveCount(2)
-    await expect(rules.getByRole('list', { exact: true, name: 'TypeScript' }).getByRole('link')).toHaveCount(11)
-    await expect(rules.getByRole('list', { exact: true, name: 'Effect' }).getByRole('link')).toHaveCount(26)
-    for (const name of externalEffectRuleNames) {
-      await expect(sidebar.locator(`a[href="/${locale}/rules/${name}"]`)).toHaveCount(0)
-    }
+    await expect(rules.getByRole('link')).toHaveCount(localRuleCount)
+    await expect(presets.getByRole('link')).toHaveCount(presetCount)
+    await expect(rules.getByRole('list', { exact: true, name: 'TypeScript' }).getByRole('link')).toHaveCount(
+      typeScriptRuleCount,
+    )
+    await expect(rules.getByRole('list', { exact: true, name: 'Effect' }).getByRole('link')).toHaveCount(
+      effectRuleCount,
+    )
+    const externalLinks = externalEffectRuleNames.map((name) => `a[href="/${locale}/rules/${name}"]`).join(',')
+    await expect(sidebar.locator(externalLinks)).toHaveCount(absentCount)
     await presets
       .getByRole('link', { exact: true, name: locale === 'en' ? 'Effect tracing' : 'Effect のトレース' })
       .click()
@@ -89,46 +100,61 @@ for (const locale of ['en', 'ja'] as const) {
     await expect(article.locator(`a[href="${effectRuleSource}"]`)).toBeVisible()
     await expect(article).toContainText('MIT')
     await expect(article).toContainText('no-js-extension-imports')
-    for (const name of externalEffectRuleNames) {
-      await expect(article).toContainText(`rules/${name}`)
-    }
-    await expect(article.locator('#invalid, #valid, #options')).toHaveCount(0)
+    await Promise.all(externalEffectRuleNames.map(async (name) => expect(article).toContainText(`rules/${name}`)))
+    await expect(article.locator('#invalid, #valid, #options')).toHaveCount(absentCount)
     await expect(article.locator('#included')).toHaveText(locale === 'en' ? 'Custom rules' : '独自ルール')
   })
-}
+})
 
-for (const prefix of ['', '/en', '/ja']) {
-  for (const accept of ['text/html', 'text/x-component']) {
-    test(`retired articles redirect ${prefix || 'default locale'} ${accept}`, async ({ request }) => {
-      for (const [name, target] of redirects) {
-        for (const method of ['GET', 'HEAD']) {
-          const response = await request.fetch(`${prefix}/rules/${name}?from=bookmark`, {
-            headers: { Accept: accept },
-            maxRedirects: 0,
-            method,
-          })
-          expect(response.status()).toBe(308)
-          const destination = new URL(target, 'https://oxlint.local')
-          const path = destination.pathname === '/' ? prefix || '/' : `${prefix}${destination.pathname}`
-          expect(response.headers()['location']).toBe(`${path}?from=bookmark${destination.hash}`)
-          const body = await response.body()
-          expect(body).toHaveLength(0)
+const prefixes = ['', '/en', '/ja']
+const acceptTypes = ['text/html', 'text/x-component']
+const methods = ['GET', 'HEAD']
+prefixes.forEach((prefix) => {
+  acceptTypes.forEach((accept) => {
+    redirects.forEach((target, name) => {
+      test(`redirects retired ${name} under ${prefix || 'default locale'} for ${accept}`, async ({ request }) => {
+        const destination = new URL(target, 'https://oxlint.local')
+        const path = destination.pathname === '/' ? prefix || '/' : `${prefix}${destination.pathname}`
+        const results = await Promise.all(
+          methods.map(async (method) => {
+            const response = await request.fetch(`${prefix}/rules/${name}?from=bookmark`, {
+              headers: { Accept: accept },
+              maxRedirects: 0,
+              method,
+            })
+            const body = await response.body()
+            return {
+              status: response.status(),
+              location: response.headers()['location'],
+              length: body.length,
+            }
+          }),
+        )
+        const expected = {
+          status: status.permanentRedirect,
+          location: `${path}?from=bookmark${destination.hash}`,
+          length: 0,
         }
-      }
+        expect(results).toEqual(methods.map(() => expected))
+      })
     })
-  }
-}
+  })
+})
 
 test('retired URL navigation lands at external provenance instead of rule details', async ({ page, request }) => {
   await page.goto('/en/rules/no-js-extension-imports?from=bookmark')
   await expect(page).toHaveURL('/en/presets/effect?from=bookmark#official-effect')
   await expect(page.locator('#official-effect')).toBeVisible()
-  for (const path of ['/en/rules/no-js-extension-imports-extra', '/en/rules/no-js-extension-imports/nested']) {
-    const response = await request.get(path, { maxRedirects: 0 })
-    expect(response.status()).toBe(404)
-  }
+  const paths = ['/en/rules/no-js-extension-imports-extra', '/en/rules/no-js-extension-imports/nested']
+  const statuses = await Promise.all(
+    paths.map(async (path) => {
+      const response = await request.get(path, { maxRedirects: 0 })
+      return response.status()
+    }),
+  )
+  expect(statuses).toEqual(paths.map(() => status.notFound))
   const post = await request.post('/en/rules/no-js-extension-imports', { maxRedirects: 0 })
-  expect(post.status()).not.toBe(308)
+  expect(post.status()).not.toBe(status.permanentRedirect)
 })
 
 test('preserves shell state across client navigation and switches article language', async ({ page }) => {
@@ -141,7 +167,7 @@ test('preserves shell state across client navigation and switches article langua
   await expect(async () => {
     await input.fill('')
     await input.fill('extension')
-    await expect(page.locator('[data-slot="sidebar-content"] a[href="/en/rules/no-let"]')).toHaveCount(0, {
+    await expect(page.locator('[data-slot="sidebar-content"] a[href="/en/rules/no-let"]')).toHaveCount(absentCount, {
       timeout: 300,
     })
   }).toPass({ timeout: 5000 })

@@ -1,7 +1,5 @@
 'use client'
 
-/* oxlint-disable react/no-multi-comp, react/jsx-max-depth -- Keep the related Radix dialog slots and their accessible portal structure together. */
-/* oxlint-disable react/forbid-component-props, react/jsx-props-no-spreading -- These wrappers forward Radix attributes and Tailwind styles. */
 import * as React from 'react'
 import { XIcon } from 'lucide-react'
 import { Dialog as SheetPrimitive } from 'radix-ui'
@@ -10,6 +8,13 @@ import { cn } from '../../lib/utils.ts'
 
 export const Sheet = (props: React.ComponentProps<typeof SheetPrimitive.Root>): React.JSX.Element => (
   <SheetPrimitive.Root data-slot='sheet' {...props} />
+)
+
+const SheetCloseButton = (): React.JSX.Element => (
+  <SheetPrimitive.Close className='absolute top-3 right-3 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'>
+    <XIcon className='size-4' />
+    <span className='sr-only'>Close</span>
+  </SheetPrimitive.Close>
 )
 
 export const SheetContent = ({
@@ -44,12 +49,7 @@ export const SheetContent = ({
       {...props}
     >
       {children}
-      {showCloseButton && (
-        <SheetPrimitive.Close className='absolute top-3 right-3 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'>
-          <XIcon className='size-4' />
-          <span className='sr-only'>Close</span>
-        </SheetPrimitive.Close>
-      )}
+      {showCloseButton && <SheetCloseButton />}
     </SheetPrimitive.Content>
   </SheetPrimitive.Portal>
 )

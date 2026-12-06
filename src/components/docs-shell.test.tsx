@@ -1,14 +1,10 @@
-/* oxlint-disable eslint/max-lines-per-function, eslint/max-statements, vitest/max-expects -- Keep related markup assertions in one render per behavior. */
-/* oxlint-disable eslint/prefer-named-capture-group, eslint/require-unicode-regexp -- Preserve positional captures in the existing serialized markup matchers. */
-/* oxlint-disable react-perf/jsx-no-new-array-as-prop, react/jsx-props-no-spreading -- The render helper passes fixture overrides to the shell. */
-/* oxlint-disable rules/no-for-loops, vitest/no-conditional-expect, vitest/no-conditional-in-test -- The assertions walk the generated navigation links and distinguish the current page. */
-/* oxlint-disable typescript/no-non-null-assertion -- Required fixture landmarks fail the test if absent. */
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vite-plus/test'
+
+import { localizedPath } from '#src/content/locale.ts'
+import type { DocLocale } from '#src/content/locale.ts'
 import { DocsShell } from './docs-shell.tsx'
 import type { DocsShellProps } from './docs-shell.tsx'
-// oxlint-disable-next-line import/no-relative-parent-imports -- Verify generated links against the shared locale helper.
-import { localizedPath } from '../content/locale.ts'
 
 const introduction = { section: 'Guide', slug: '/guide', title: 'はじめに' }
 const chapter = {
@@ -18,7 +14,7 @@ const chapter = {
   title: 'ランタイムとリクエストのライフサイクル',
 }
 const nextChapter = { ...chapter, slug: '/rules/flight', title: 'Flight' }
-const navigation = [introduction, chapter, nextChapter]
+const japaneseNavigation = [introduction, chapter, nextChapter]
 const englishIntroduction = { section: 'Guides', slug: '/en/guide', title: 'Introduction' }
 const englishChapter = {
   group: 'Effect',
@@ -33,52 +29,68 @@ const englishNextChapter = {
 }
 const englishNavigation = [englishIntroduction, englishChapter, englishNextChapter]
 
+const requestHeadings = [{ id: 'request-lifetime', title: 'Request lifetime' }]
+const noHeadings: DocsShellProps['headings'] = []
+
 const render = (
   current: DocsShellProps['current'],
   options: Partial<Omit<DocsShellProps, 'current' | 'children'>> = {},
 ): string =>
   renderToStaticMarkup(
-    <DocsShell current={current} navigation={navigation} headings={[]} {...options}>
+    <DocsShell current={current} headings={noHeadings} navigation={japaneseNavigation} {...options}>
       <h1>{current.title}</h1>
     </DocsShell>,
   )
 
-describe('documentation hierarchy', () => {
-  test('nests metadata-defined chapters once under their group and marks the active link', () => {
-    const html = render(chapter)
-    const sidebar = html.split('<header class="sticky')[0]!
-    expect(sidebar).toMatch(/<ul[^>]+aria-label="Rules"><li[^>]*><span[^>]*>Effect<\/span><ul/)
-    expect(sidebar.match(/aria-label="Effect"/g)).toHaveLength(1)
-    expect(sidebar).toContain(`href="${chapter.slug}" aria-current="page"`)
-    expect(sidebar).toContain(`href="${nextChapter.slug}"`)
-    expect(sidebar).toMatch(/aria-label="Guide"><li[^>]*><a/)
-    expect(sidebar).toContain('h-auto')
+const sidebar = (html: string): string => {
+  const [beforeHeader = ''] = html.split('<header class="sticky')
+  return beforeHeader
+}
+
+const nav = (html: string, label: string): string =>
+  new RegExp(`<nav aria-label="${label}"[^>]*>(?<markup>.*?)</nav>`, 'u').exec(html)?.groups?.['markup'] ?? ''
+
+const noscript = (html: string): string => /<noscript>(?<markup>.*?)<\/noscript>/u.exec(html)?.groups?.['markup'] ?? ''
+
+const assertContains = (html: string, expected: Readonly<string[]>): void => {
+  expect(expected.filter((fragment) => !html.includes(fragment))).toStrictEqual([])
+}
+
+describe('documentation navigation in Japanese', () => {
+  test('nests Japanese chapters under their metadata group and marks the active link', () => {
+    const markup = sidebar(render(chapter))
+    expect(markup).toMatch(/<ul[^>]+aria-label="Rules"><li[^>]*><span[^>]*>Effect<\/span><ul/u)
+    expect(markup.match(/aria-label="Effect"/gu)).toHaveLength(1)
+    expect(markup).toMatch(/aria-label="Guide"><li[^>]*><a/u)
+    assertContains(markup, [`href="${chapter.slug}" aria-current="page"`, `href="${nextChapter.slug}"`, 'h-auto'])
   })
 
   test("renders an ordered breadcrumb including only the current page's ancestors", () => {
-    const grouped = /<nav aria-label="パンくずリスト"[^>]*>(.*?)<\/nav>/.exec(render(chapter))?.[1]
-    expect(grouped).toMatch(/<ol.*Rules.*Effect.*aria-current="page".*ランタイム/)
-    const ungrouped = /<nav aria-label="パンくずリスト"[^>]*>(.*?)<\/nav>/.exec(render(introduction))?.[1]
+    const grouped = nav(render(chapter), 'パンくずリスト')
+    expect(grouped).toMatch(/<ol.*Rules.*Effect.*aria-current="page".*ランタイム/u)
+    const ungrouped = nav(render(introduction), 'パンくずリスト')
     expect(ungrouped).toContain('Guide')
     expect(ungrouped).not.toContain('Effect')
   })
 
   test('preserves no-JavaScript chapter links and the official upstream footer', () => {
     const html = render(chapter)
-    const fallback = /<noscript>(.*?)<\/noscript>/.exec(html)?.[1]
+    const fallback = noscript(html)
     expect(fallback).toContain(`href="${chapter.slug}" aria-current="page"`)
     expect(fallback).toContain(`Rules: Effect: ${chapter.title}`)
     expect(html).toContain('href="https://github.com/totto2727-org/oxlint"')
     expect(html).toContain('github.com/totto2727-org/oxlint')
   })
+})
 
+describe('documentation navigation in English', () => {
   test('renders English shell labels, grouped navigation, breadcrumbs, and table of contents', () => {
     const html = render(englishChapter, {
-      headings: [{ id: 'request-lifetime', title: 'Request lifetime' }],
+      headings: requestHeadings,
       locale: 'en',
       navigation: englishNavigation,
     })
-    for (const label of [
+    assertContains(html, [
       'Skip to content',
       'Filter guides',
       'placeholder="Search guides"',
@@ -89,69 +101,82 @@ describe('documentation hierarchy', () => {
       'Previous page',
       'Next page',
       'oxlint website',
-    ]) {
-      expect(html).toContain(label)
-    }
-    const sidebar = html.split('<header class="sticky')[0]!
-    expect(sidebar).toMatch(/<ul[^>]+aria-label="Rules"><li[^>]*><span[^>]*>Effect<\/span><ul/)
-    expect(sidebar.match(/aria-label="Effect"/g)).toHaveLength(1)
-    expect(sidebar).toContain(`href="${englishChapter.slug}" aria-current="page"`)
-    expect(sidebar).toContain('href="/en"')
-    expect(/<nav aria-label="Breadcrumbs"[^>]*>(.*?)<\/nav>/.exec(html)?.[1]).toMatch(
-      /<ol.*Rules.*Effect.*aria-current="page".*Runtime and request lifetime/,
-    )
-    expect(html).toContain('href="#request-lifetime"')
-    expect(html).toContain('Request lifetime')
-    expect(html).not.toContain('パンくずリスト')
-    expect(html).not.toContain('ガイドを検索')
+      'href="#request-lifetime"',
+      'Request lifetime',
+    ])
+    expect(html).not.toMatch(/パンくずリスト|ガイドを検索/u)
+    const markup = sidebar(html)
+    expect(markup).toMatch(/<ul[^>]+aria-label="Rules"><li[^>]*><span[^>]*>Effect<\/span><ul/u)
+    expect(markup.match(/aria-label="Effect"/gu)).toHaveLength(1)
+    assertContains(markup, [`href="${englishChapter.slug}" aria-current="page"`, 'href="/en"'])
+    expect(nav(html, 'Breadcrumbs')).toMatch(/<ol.*Rules.*Effect.*aria-current="page".*Runtime and request lifetime/u)
   })
 
   test('keeps English no-JavaScript and previous/next links in the same language', () => {
     const html = render(englishChapter, { locale: 'en', navigation: englishNavigation })
-    const fallback = /<noscript>(.*?)<\/noscript>/.exec(html)?.[1]
-    expect(fallback).toContain('aria-label="Documentation navigation"')
-    expect(fallback).toContain(`href="${englishChapter.slug}" aria-current="page"`)
-    expect(fallback).toContain(`Rules: Effect: ${englishChapter.title}`)
-    for (const item of englishNavigation) {
-      expect(fallback).toContain(`href="${item.slug}"`)
-    }
-    const adjacent = /<nav aria-label="Previous and next pages"[^>]*>(.*?)<\/nav>/.exec(html)?.[1]
-    expect(adjacent).toContain(`href="${englishIntroduction.slug}"`)
-    expect(adjacent).toContain(`href="${englishNextChapter.slug}"`)
+    assertContains(noscript(html), [
+      'aria-label="Documentation navigation"',
+      `href="${englishChapter.slug}" aria-current="page"`,
+      `Rules: Effect: ${englishChapter.title}`,
+      ...englishNavigation.map((item) => `href="${item.slug}"`),
+    ])
+    const adjacent = nav(html, 'Previous and next pages')
+    assertContains(adjacent, [`href="${englishIntroduction.slug}"`, `href="${englishNextChapter.slug}"`])
     expect(adjacent).not.toContain(`href="${englishChapter.slug}"`)
   })
+})
 
-  test.each(['ja', 'en'] as const)(
-    'switches the current %s article and homepage with accessible language links',
-    (locale) => {
-      for (const path of ['/', '/guide/routes', '/rules/request']) {
+const switchedPaths = ['/', '/guide/routes', '/rules/request']
+const locales: Readonly<{ label: string; locale: DocLocale }[]> = [
+  { label: '言語', locale: 'ja' },
+  { label: 'Language', locale: 'en' },
+]
+
+type LinkExpectation = Readonly<{
+  active: boolean
+  label: string
+  language: DocLocale
+  path: string
+}>
+
+const verifyLanguageLink = (links: Readonly<string[]>, { active, label, language, path }: LinkExpectation): void => {
+  const link = links.find((anchor) => anchor.includes(`href="${localizedPath(path, language)}"`)) ?? ''
+  assertContains(link, [`lang="${language}"`, `>${label}</a>`])
+  expect(link).toMatch(new RegExp(`\\bhreflang="${language}"`, 'iu'))
+  expect(link.includes('aria-current="true"')).toBe(active)
+  expect(link.includes('aria-current=')).toBe(active)
+}
+
+describe('documentation language switcher', () => {
+  test.each(locales)(
+    'switches the current $locale article and homepage with accessible language links',
+    ({ label, locale }) => {
+      expect.hasAssertions()
+      switchedPaths.forEach((path) => {
         const current = { ...englishChapter, slug: localizedPath(path, locale) }
         const html = render(current, { locale, navigation: [current] })
-        const switcher = /<nav aria-label="(?:Language|言語)"[^>]*>(.*?)<\/nav>/.exec(html)?.[1]
-        expect(switcher).toBeDefined()
-        const links = [...switcher!.matchAll(/<a\b[^>]*>[^<]*<\/a>/g)].map((match) => match[0])
+        const markup = nav(html, label)
+        const links = [...markup.matchAll(/<a\b[^>]*>[^<]*<\/a>/gu)].map((match) => match[0])
         expect(links).toHaveLength(2)
-        for (const language of ['ja', 'en'] as const) {
-          const link = links.find((anchor) => anchor.includes(`href="${localizedPath(path, language)}"`))
-          expect(link).toBeDefined()
-          expect(link).toContain(`lang="${language}"`)
-          expect(link).toMatch(new RegExp(`\\bhreflang="${language}"`, 'i'))
-          expect(link).toContain(language === 'en' ? '>English</a>' : '>日本語</a>')
-          if (language === locale) {
-            expect(link).toContain('aria-current="true"')
-          } else {
-            expect(link).not.toContain('aria-current=')
-          }
-        }
-      }
+        verifyLanguageLink(links, {
+          active: locale === 'en',
+          label: 'English',
+          language: 'en',
+          path,
+        })
+        verifyLanguageLink(links, {
+          active: locale === 'ja',
+          label: '日本語',
+          language: 'ja',
+          path,
+        })
+      })
     },
   )
 
   test('offers both explicit locale URLs from a legacy Japanese article', () => {
-    const html = render(chapter)
-    const switcher = /<nav aria-label="言語"[^>]*>(.*?)<\/nav>/.exec(html)?.[1]
-    expect(switcher).toContain(`href="/en${chapter.slug}"`)
-    expect(switcher).toContain(`href="/ja${chapter.slug}"`)
-    expect(switcher).toContain('aria-current="true"')
+    const markup = nav(render(chapter), '言語')
+    assertContains(markup, [`href="/en${chapter.slug}"`, `href="/ja${chapter.slug}"`])
+    expect(markup).toContain('aria-current="true"')
   })
 })

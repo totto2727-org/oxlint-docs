@@ -1,9 +1,5 @@
 'use client'
 
-/* oxlint-disable react/no-multi-comp, react/jsx-max-depth, react/forbid-component-props, react/jsx-props-no-spreading -- Retain the compound sidebar and forward styled native and Radix props unchanged. */
-/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, import/max-dependencies -- Keep this copied compound sidebar and its dependency wiring together. */
-/* oxlint-disable react-perf/jsx-no-new-function-as-prop -- Sidebar callbacks capture the current handlers and ref. */
-/* oxlint-disable react/only-export-components -- The compound sidebar exports its associated context hook. */
 import * as React from 'react'
 import { cva } from 'class-variance-authority'
 import type { VariantProps } from 'class-variance-authority'
@@ -41,6 +37,7 @@ interface SidebarContextProps {
 }
 const SidebarContext = React.createContext<SidebarContextProps | undefined>(undefined)
 
+// oxlint-disable-next-line react/only-export-components -- The compound sidebar exports its associated context hook.
 export const useSidebar = (): SidebarContextProps => {
   const context = React.useContext(SidebarContext)
   if (!context) {
@@ -50,7 +47,6 @@ export const useSidebar = (): SidebarContextProps => {
   return context
 }
 
-// oxlint-disable-next-line eslint/max-statements -- This provider keeps the controlled state, effect, and render setup together.
 export const SidebarProvider = ({
   defaultOpen = true,
   open: openProp,
@@ -136,6 +132,13 @@ export const SidebarProvider = ({
   )
 }
 
+const MobileSidebarHeader = (): React.JSX.Element => (
+  <SheetHeader className='sr-only'>
+    <SheetTitle>Documentation navigation</SheetTitle>
+    <SheetDescription>Browse Effront documentation.</SheetDescription>
+  </SheetHeader>
+)
+
 export const Sidebar = ({
   side = 'left',
   collapsible = 'offcanvas',
@@ -147,6 +150,13 @@ export const Sidebar = ({
   collapsible?: 'offcanvas' | 'icon' | 'none'
 }): React.JSX.Element => {
   const { isMobile, state, openMobile, setOpenMobile, triggerRef } = useSidebar()
+  const focusTrigger = React.useCallback(
+    (event: Event) => {
+      event.preventDefault()
+      triggerRef.current?.focus()
+    },
+    [triggerRef],
+  )
   if (collapsible === 'none') {
     return (
       <div
@@ -165,17 +175,11 @@ export const Sidebar = ({
           data-sidebar='sidebar'
           data-mobile='true'
           side={side}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault()
-            triggerRef.current?.focus()
-          }}
+          onCloseAutoFocus={focusTrigger}
           className='w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground'
           style={mobileSidebarStyle}
         >
-          <SheetHeader className='sr-only'>
-            <SheetTitle>Documentation navigation</SheetTitle>
-            <SheetDescription>Browse Effront documentation.</SheetDescription>
-          </SheetHeader>
+          <MobileSidebarHeader />
           <div className='flex h-full w-full flex-col'>{children}</div>
         </SheetContent>
       </Sheet>
@@ -218,6 +222,13 @@ export const SidebarTrigger = ({
   ...props
 }: React.ComponentProps<typeof Button>): React.JSX.Element => {
   const { toggleSidebar, triggerRef } = useSidebar()
+  const handleClick = React.useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      onClick?.(event)
+      toggleSidebar()
+    },
+    [onClick, toggleSidebar],
+  )
   return (
     <Button
       ref={triggerRef}
@@ -225,10 +236,7 @@ export const SidebarTrigger = ({
       variant='ghost'
       size='icon'
       className={cn('size-9', className)}
-      onClick={(event) => {
-        onClick?.(event)
-        toggleSidebar()
-      }}
+      onClick={handleClick}
       {...props}
     >
       <PanelLeftIcon />
