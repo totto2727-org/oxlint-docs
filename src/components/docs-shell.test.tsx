@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, test } from 'vite-plus/test'
+import { describe, expect, test } from '@effect/vitest'
 
 import { localizedPath } from '#src/content/locale.ts'
 import type { DocLocale } from '#src/content/locale.ts'
@@ -34,7 +34,7 @@ const noHeadings: DocsShellProps['headings'] = []
 
 const render = (
   current: DocsShellProps['current'],
-  options: Partial<Omit<DocsShellProps, 'current' | 'children'>> = {},
+  options?: Partial<Omit<DocsShellProps, 'current' | 'children'>>,
 ): string =>
   renderToStaticMarkup(
     <DocsShell current={current} headings={noHeadings} navigation={japaneseNavigation} {...options}>

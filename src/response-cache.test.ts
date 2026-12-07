@@ -1,6 +1,6 @@
 import { Effect, Stream } from 'effect'
 import { HttpServerRequest, HttpServerResponse } from 'effect/http'
-import { describe, expect, test } from 'vite-plus/test'
+import { describe, expect, test } from '@effect/vitest'
 
 import { responseCache } from './response-cache.ts'
 
@@ -14,11 +14,12 @@ const run = async <E>(
   app: Effect.Effect<HttpServerResponse.HttpServerResponse, E> = Effect.succeed(html()),
 ): Promise<HttpServerResponse.HttpServerResponse> => {
   const serverRequest = HttpServerRequest.fromWeb(request)
+  // oxlint-disable-next-line rules/no-effect-provide -- Test helper provides the synthetic HttpServerRequest for each middleware invocation.
   const middleware = app.pipe(responseCache, Effect.provideService(HttpServerRequest.HttpServerRequest, serverRequest))
   // oxlint-disable-next-line rules/no-effect-runtime-run -- Each test executes the real middleware at its request boundary.
   return Effect.runPromise(middleware)
 }
-const pageRequest = (headers: Record<string, string> = {}, method = 'GET'): Request =>
+const pageRequest = (headers?: Record<string, string>, method = 'GET'): Request =>
   new Request('https://docs.example/guide', {
     headers: { accept: 'text/html', ...headers },
     method,
@@ -165,7 +166,7 @@ describe('docs cache middleware', () => {
   })
 
   test.each(['POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'])('does not cache %s', async (method) => {
-    const response = await run(pageRequest({}, method))
+    const response = await run(pageRequest(undefined, method))
     expect(policyHeaders(response)).toStrictEqual(expectedPolicy(false))
   })
 

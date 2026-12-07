@@ -2,7 +2,7 @@ import { MarkdownDocument } from '@comark/react/components/MarkdownDocument'
 import { createMarkdownCollection, parseMarkdown } from '@effront/markdown'
 import { Effect } from 'effect'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, test } from 'vite-plus/test'
+import { describe, expect, test } from '@effect/vitest'
 import { markdownAlertComponents } from './markdown-alert.tsx'
 
 const render = async (markdown: string): Promise<string> => {

@@ -2,7 +2,6 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 
-// oxlint-disable-next-line import/no-default-export -- Playwright loads the configuration from the module's default export.
 export default defineConfig({
   forbidOnly: true,
   outputDir: '../tmp/browser-results',

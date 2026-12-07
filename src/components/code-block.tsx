@@ -58,10 +58,10 @@ const tokenStyle = (token: TokenStyles): CSSProperties => {
   const flags = token.fontStyle ?? fontStyle.none
   return {
     color: token.color ?? theme.fg,
-    ...(Predicate.isNullish(token.bgColor) ? {} : { backgroundColor: token.bgColor }),
-    ...(hasFontStyle(flags, fontStyle.italic) ? { fontStyle: 'italic' } : {}),
-    ...(hasFontStyle(flags, fontStyle.bold) ? { fontWeight: 'bold' } : {}),
-    ...(hasFontStyle(flags, fontStyle.underline) ? { textDecoration: 'underline' } : {}),
+    ...(Predicate.isNullish(token.bgColor) ? undefined : { backgroundColor: token.bgColor }),
+    ...(hasFontStyle(flags, fontStyle.italic) ? { fontStyle: 'italic' } : undefined),
+    ...(hasFontStyle(flags, fontStyle.bold) ? { fontWeight: 'bold' } : undefined),
+    ...(hasFontStyle(flags, fontStyle.underline) ? { textDecoration: 'underline' } : undefined),
   }
 }
 

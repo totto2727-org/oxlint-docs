@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, test } from 'vite-plus/test'
+import { describe, expect, test } from '@effect/vitest'
 
 import { CodeBlock } from './code-block.tsx'
 import type { CodeLanguage, CodeBlockProps } from './code-block.tsx'

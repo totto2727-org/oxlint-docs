@@ -1,7 +1,7 @@
 import type { makeApplicationHttpEffect } from '@effront/alchemy/cloudflare/application'
 import type { Effect } from 'effect'
 import type { HttpServerResponse } from 'effect/http'
-import { describe, expectTypeOf, test } from 'vite-plus/test'
+import { describe, expectTypeOf, test } from '@effect/vitest'
 import type application from './entry.effront.tsx'
 
 type Construction = ReturnType<typeof makeApplicationHttpEffect<typeof application>>

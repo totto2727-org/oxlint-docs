@@ -7,7 +7,6 @@ import { defineConfig } from 'vite-plus'
 
 const ignorePatterns = await generateIgnorePatterns(new URL('.', import.meta.url))
 
-// oxlint-disable-next-line import/no-default-export -- Vite loads the default export.
 export default defineConfig({
   plugins: [
     effrontTailwind({ stylesheet: './src/styles.css' }),

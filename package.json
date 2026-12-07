@@ -33,6 +33,7 @@
   "devDependencies": {
     "@alchemy.run/cloudflare-runtime": "2.0.0-beta.81",
     "@effect/platform-node": "^4.1.5",
+    "@effect/vitest": "4.1.5",
     "@effront/tailwind": "^0.4.2",
     "@effront/vite": "^0.4.2",
     "@playwright/test": "^1.65.1",

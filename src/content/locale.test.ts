@@ -1,5 +1,7 @@
+import { describe, expect, test } from '@effect/vitest'
 import { Effect } from 'effect'
-import { describe, expect, test, vi } from 'vite-plus/test'
+// oxlint-disable-next-line rules/require-effect-vitest -- Vitest requires importing vi directly from 'vite-plus/test' for module mock hoisting.
+import { vi } from 'vite-plus/test'
 import { documentLocale, documentPath, localizedPath, localizeDocumentLink } from './locale.ts'
 import { getPage } from './pages.ts'
 

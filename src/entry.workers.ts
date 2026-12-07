@@ -10,7 +10,7 @@ export default Cloudflare.Worker(
     // oxlint-disable-next-line node/no-process-env -- Alchemy evaluates stage selection in Node during planning.
     ...(process.env['ALCHEMY_STAGE'] === 'production'
       ? { domain: { name: 'oxlint.totto2727.dev', zoneName: 'totto2727.dev' } }
-      : {}),
+      : undefined),
     cache: { enabled: true },
     compatibility: { date: '2026-09-01', flags: ['nodejs_compat'] },
     dev: { port: 1339 },

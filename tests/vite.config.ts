@@ -7,10 +7,10 @@ import { defineConfig } from 'vite-plus'
 import application from '../vite.config.ts'
 
 // Build the site's actual entry and plugins without evaluating alchemy.run.ts or touching cloud state.
-// oxlint-disable-next-line import/no-default-export -- Vite loads the configuration from the module's default export.
 export default defineConfig({
   ...application,
   // Vite+ 1.1 permits type-aware lint options only in the root configuration.
+  // oxlint-disable-next-line rules/no-empty-object -- Vite+ requires an empty lint object to clear inherited root type-aware lint options in nested configs.
   lint: {},
   plugins: [
     application.plugins,

@@ -1,7 +1,7 @@
 import { Data } from 'effect'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, test, vi } from 'vite-plus/test'
-import type { MockInstance } from 'vite-plus/test'
+import { describe, expect, test, vi } from '@effect/vitest'
+import type { MockInstance } from '@effect/vitest'
 
 import { codeFixtures, serializedCodeText } from './code-block-test.fixture.ts'
 
